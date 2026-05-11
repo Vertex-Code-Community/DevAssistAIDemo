@@ -1,0 +1,87 @@
+﻿@page "/"
+
+<section class="assistant-page @(HasRenderedContent ? "assistant-page-ready" : string.Empty)">
+    <section class="assistant-welcome-card">
+        <h1>Build with confidence</h1>
+        <p>DevAssist combines architecture guidance, implementation ideas, and concise next steps.</p>
+    </section>
+
+    <section class="assistant-chat-shell">
+        <div class="assistant-input-row">
+            <textarea
+                @bind="PromptText"
+                @bind:event="oninput"
+                placeholder="Ask about architecture, refactoring, API design, or UX strategy"
+                disabled="@IsLoading">
+            </textarea>
+            <button @onclick="SendPromptAsync" disabled="@IsSendDisabled">Send</button>
+        </div>
+        @if (HasHistory)
+        {
+            <div class="assistant-history-actions">
+                <button class="assistant-secondary-button" @onclick="ToggleHistory" disabled="@IsLoading">
+                    @(IsHistoryVisible ? "Hide history" : "View history")
+                </button>
+            </div>
+        }
+
+        @if (IsLoading)
+        {
+            <section class="assistant-state-card">
+                <div class="shimmer-line shimmer-line-lg"></div>
+                <div class="shimmer-line"></div>
+                <div class="shimmer-line"></div>
+            </section>
+            <section class="assistant-state-card">
+                <div class="skeleton-chip"></div>
+                <div class="skeleton-chip"></div>
+                <div class="skeleton-chip"></div>
+            </section>
+        }
+        else if (HasError)
+        {
+            <section class="assistant-error-card">
+                <h2>Request failed</h2>
+                <p>@ErrorText</p>
+            </section>
+        }
+        else if (HasReply is false)
+        {
+            <section class="assistant-empty-card">
+                <h2>Start the conversation</h2>
+                <p>Use a prompt to generate architecture feedback, implementation guidance, and suggested actions.</p>
+            </section>
+        }
+        else
+        {
+            <section class="assistant-response-card reveal-up">
+                <div class="response-meta">@ReplyModelName • @ReplyCreatedAtUtc.ToLocalTime().ToString("g")</div>
+                <div class="assistant-markdown">@((MarkupString)ReplyHtml)</div>
+            </section>
+            <section class="assistant-response-card reveal-up-delay">
+                <h3>Highlights</h3>
+                <ul>
+                    @foreach (var highlight in Highlights)
+                    {
+                        <li>@highlight</li>
+                    }
+                </ul>
+            </section>
+        }
+
+        @if (IsHistoryVisible && HasHistory)
+        {
+            <section class="assistant-response-card reveal-up-delay-lg">
+                <h3>Recent history</h3>
+                @foreach (var item in History)
+                {
+                    <article class="assistant-history-item">
+                        <p class="assistant-history-prompt">@item.Prompt</p>
+                        <div class="response-meta">@item.ModelName • @item.CreatedAtUtc.ToLocalTime().ToString("g")</div>
+                        <div class="assistant-markdown">@((MarkupString)item.ReplyHtml)</div>
+                    </article>
+                }
+            </section>
+        }
+    </section>
+</section>
